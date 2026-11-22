@@ -4,12 +4,16 @@
   "type": "module",
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "hardware"
   ],
   "scripts": {
     "dev": "npm run dev -w server",
     "replay": "npm run replay -w server",
     "start": "npm run start -w server",
-    "web": "npm run dev -w web"
+    "web": "npm run dev -w web",
+    "hardware": "npm run start -w hardware",
+    "hardware:demo": "npm run demo -w hardware",
+    "demo": "bash hardware/run_demo.sh"
   }
 }
