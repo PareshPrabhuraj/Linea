@@ -1,16 +1,15 @@
 # Linea
 
-Cross-border freight dispatcher and physical desk beacon built at the c0mpiled-16 hackathon at UC San Diego.
+Linea is a cross-border freight dispatcher and physical desk beacon built at the c0mpiled-16 hackathon at UC San Diego to monitor Tijuana-San Diego truck queues and alert dispatchers in real time.
 
-## What It Does
+## Authorship and Upstream Credit
 
-Commercial trucks crossing between Tijuana and San Diego (Otay Mesa and Tecate) deal with long Mexican-side queues that official CBP port wait times do not capture. Linea combines simulated/live queue telemetry, automated routing, bilingual driver phone calls, a web console, and a physical ESP32-S3 desk beacon so a dispatcher can see corridor status at a glance.
+This repository is a personal copy of the four-person hackathon team repository ([shanayg15/Linea](https://github.com/shanayg15/Linea)). The project was split into four tracks:
 
-The repo is split into four tracks:
-- **Track A (`server/src/world`):** Border state simulation fusing CBP wait data with queued-truck probe telemetry and deterministic scenario replay.
-- **Track B (`server/src/agent`, `server/src/voice`):** Claude Sonnet 3.5 routing tool-calls, Claude Haiku 3.5 bilingual Twilio driver calls, and a Watchdog safety gate (budget cap, anti-oscillation check, citation check, idempotency).
-- **Track C (`web/`):** Vite + React + Tailwind dashboard showing live truck positions, agent decisions, and call transcripts.
-- **Track D (`hardware/` - Paresh Prabhu Raj):** Physical ESP32-S3 desk beacon driving a WS2812B LED ring over a Node.js/TypeScript USB CDC serial bridge.
+- **Track A (`server/src/world`):** Border state simulation fusing CBP wait data with queued-truck probe telemetry and deterministic scenario replay (teammate track).
+- **Track B (`server/src/agent`, `server/src/voice`):** Claude routing tool calls, bilingual Twilio driver calls, and a Watchdog safety gate with budget cap, anti-oscillation check, citation check, and idempotency (teammate track).
+- **Track C (`web/`):** Vite, React, and Tailwind console displaying live truck positions, agent decisions, and call transcripts (teammate track).
+- **Track D (`hardware/`, `docs/LINEA_ESP32S3_HARDWARE_GUIDE.md`) - Paresh Prabhu Raj:** Physical ESP32-S3 desk beacon firmware (`hardware/linea_beacon/linea_beacon.ino`), Node.js/TypeScript USB CDC serial bridge (`hardware/bridge.ts`), bootloader port detection and flashing script (`hardware/auto_flash.sh`), standalone demo orchestration script (`hardware/run_demo.sh`), and hardware wiring guide.
 
 ## Architecture
 
@@ -22,13 +21,13 @@ The repo is split into four tracks:
                                 v
 +--------------------+   +-----------------------------+
 | Driver Phone Calls |<->| Track A: World State Engine |
-| (Twilio + Haiku)   |   | (Simulation, CBP, Queues)   |
+| (Twilio + Claude)  |   | (Simulation, CBP, Queues)   |
 +--------------------+   +--------------+--------------+
                                         |
                                         v
 +--------------------+   +-----------------------------+
 | Track B: Watchdog  |<->| Track B: Claude Dispatcher  |
-| (Safety Gate)      |   | (Sonnet 3.5 Tool Calls)     |
+| (Safety Gate)      |   | (Tool Calls + Routing)      |
 +--------------------+   +--------------+--------------+
                                         |
                    +--------------------+--------------------+
@@ -42,7 +41,8 @@ The repo is split into four tracks:
 
 ## Track D: Physical Desk Beacon (`hardware/`)
 
-Built on an ESP32-S3 (`hardware/linea_beacon/linea_beacon.ino`) with a Node.js/TypeScript USB serial bridge (`hardware/bridge.ts`) that subscribes to server events and updates the WS2812B ring:
+Built on an ESP32-S3 (`hardware/linea_beacon/linea_beacon.ino`) with a Node.js/TypeScript USB serial bridge (`hardware/bridge.ts`) that subscribes to server events at `http://localhost:8787` (configurable via `LINEA_API`) and updates a WS2812B LED ring:
+
 - **Green breathing (`IDLE`):** Normal corridor flow.
 - **Solid white (`PLANNING`):** Wait spike detected, routing recalculating.
 - **Flashing red (`ALERT`):** Watchdog trip or issue needing dispatcher attention.
@@ -58,11 +58,9 @@ ESP32-S3 Dev Module
   USB-C     ---> Host serial bridge (/dev/cu.usbmodem*)
 ```
 
-Helper scripts in `hardware/`:
-- `hardware/auto_flash.sh`: Detects the ESP32-S3 serial port and flashes the firmware.
-- `hardware/run_demo.sh`: Runs a standalone demo cycling through all beacon states over serial.
+See [docs/LINEA_ESP32S3_HARDWARE_GUIDE.md](docs/LINEA_ESP32S3_HARDWARE_GUIDE.md) for wiring, flashing, and serial protocol notes.
 
-## Setup & Running Locally
+## Setup and Running Locally
 
 Requires Node.js 20+ and npm 10+.
 
@@ -71,38 +69,57 @@ npm install
 cp .env.example .env
 ```
 
-Fill in `ANTHROPIC_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, and `PORT` (default `3000`) in `.env`.
+### Running Without External API Keys (Mock / Replay / Tests)
+
+You can verify the Watchdog tests, TypeScript build, web console, and replay mode locally without Anthropic or Twilio credentials:
 
 ```bash
-# Start server and simulation
-npm run dev
+# Run Watchdog unit tests (11 tests)
+npm test
 
-# Run deterministic replay
+# Typecheck server, web, and hardware workspaces
+npm run typecheck
+
+# Build web console for production
+npm run build:web
+
+# Start server in replay mode (uses RUN_FILE from .env, default port 8787)
 npm run replay
 
-# Start web dashboard (localhost:5173)
+# Start web console (http://localhost:5173; set VITE_MOCK=1 in .env for offline mock UI)
 npm run web
+```
 
-# Run Track D hardware serial bridge
+### Running Live Mode (Optional API Keys)
+
+To run live Claude routing and Twilio voice calls, fill in `ANTHROPIC_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, and `PORT` (default `8787`) in `.env`, then run:
+
+```bash
+# Start live server and simulation (default port 8787)
+npm run dev
+
+# Run Track D hardware USB serial bridge (requires ESP32-S3 connected over USB-C)
 npm run hardware
 
-# Run standalone hardware demo
+# Run standalone hardware state demo over serial
 npm run hardware:demo
 ```
 
-## Repo Layout
+## Project Structure
 
 ```
 Linea/
 ├── README.md
 ├── SPEC.md
+├── .env.example
 ├── package.json
 ├── tsconfig.base.json
-├── docs/              # Track D wiring and flashing notes
+├── docs/              # Track D ESP32-S3 wiring and flashing guide
+├── fixtures/          # Sample event logs for replay and mock UI
 ├── server/src/
 │   ├── world/         # Track A: simulation, CBP data, queue model
-│   ├── agent/         # Track B: dispatcher agent and Watchdog
-│   └── voice/         # Track B: Twilio + Haiku voice calls
+│   ├── agent/         # Track B: dispatcher agent and Watchdog (+ watchdog.test.ts)
+│   └── voice/         # Track B: Twilio + Claude voice calls
 ├── web/               # Track C: React + Vite + Tailwind UI
 ├── hardware/
 │   ├── bridge.ts      # Node.js/TypeScript USB serial bridge

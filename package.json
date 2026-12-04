@@ -12,6 +12,9 @@
     "replay": "npm run replay -w server",
     "start": "npm run start -w server",
     "web": "npm run dev -w web",
+    "build:web": "npm run build -w web",
+    "test": "node --import tsx --test server/src/agent/watchdog.test.ts",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web && tsc -p hardware/tsconfig.json --noEmit",
     "hardware": "npm run start -w hardware",
     "hardware:demo": "npm run demo -w hardware",
     "demo": "bash hardware/run_demo.sh"
