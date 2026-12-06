@@ -7,6 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
+  envDir: path.resolve(here, '..'),
   resolve: { alias: { '@shared': path.resolve(here, '../shared') } },
   server: { port: 5173, fs: { allow: [path.resolve(here, '..')] } },
 });

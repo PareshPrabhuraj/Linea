@@ -2,14 +2,16 @@
 
 Linea is a cross-border freight dispatcher and physical desk beacon built at the c0mpiled-16 hackathon at UC San Diego to monitor Tijuana-San Diego truck queues and alert dispatchers in real time.
 
-## Authorship and Upstream Credit
+## Overview
 
-This repository is a personal copy of the four-person hackathon team repository ([shanayg15/Linea](https://github.com/shanayg15/Linea)). The project was split into four tracks:
+Linea is an autonomous cross-border freight dispatcher built at the c0mpiled-16 hackathon at UC San Diego to monitor Tijuana-San Diego truck queues, coordinate rerouting via AI agent tool calls and bilingual driver voice calls, and drive a live web console plus an ESP32-S3 physical desk beacon.
 
-- **Track A (`server/src/world`):** Border state simulation fusing CBP wait data with queued-truck probe telemetry and deterministic scenario replay (teammate track).
-- **Track B (`server/src/agent`, `server/src/voice`):** Claude routing tool calls, bilingual Twilio driver calls, and a Watchdog safety gate with budget cap, anti-oscillation check, citation check, and idempotency (teammate track).
-- **Track C (`web/`):** Vite, React, and Tailwind console displaying live truck positions, agent decisions, and call transcripts (teammate track).
-- **Track D (`hardware/`, `docs/LINEA_ESP32S3_HARDWARE_GUIDE.md`) - Paresh Prabhu Raj:** Physical ESP32-S3 desk beacon firmware (`hardware/linea_beacon/linea_beacon.ino`), Node.js/TypeScript USB CDC serial bridge (`hardware/bridge.ts`), bootloader port detection and flashing script (`hardware/auto_flash.sh`), standalone demo orchestration script (`hardware/run_demo.sh`), and hardware wiring guide.
+- **World State Engine (`server/src/world`):** Border state simulation fusing CBP wait data with queued-truck probe telemetry and deterministic scenario replay.
+- **Dispatcher Agent & Watchdog (`server/src/agent`, `server/src/voice`):** Claude routing tool calls, bilingual Twilio driver calls, and a Watchdog safety gate enforcing budget caps, anti-oscillation checks, source citations, and idempotency.
+- **Web Console (`web/`):** Vite, React, and Tailwind console displaying live truck positions, agent decisions, and call transcripts.
+- **Physical Desk Beacon (`hardware/`, `docs/LINEA_ESP32S3_HARDWARE_GUIDE.md`):** ESP32-S3 C++ firmware (`hardware/linea_beacon/linea_beacon.ino`), Node.js/TypeScript USB CDC serial bridge (`hardware/bridge.ts`), bootloader auto-flasher (`hardware/auto_flash.sh`), and standalone demo script (`hardware/run_demo.sh`).
+
+Built with the c0mpiled-16 team (upstream archive at [shanayg15/Linea](https://github.com/shanayg15/Linea)).
 
 ## Architecture
 
@@ -83,10 +85,10 @@ npm run typecheck
 # Build web console for production
 npm run build:web
 
-# Start server in replay mode (uses RUN_FILE from .env, default port 8787)
+# Start server in replay mode (defaults to fixtures/mock-events.jsonl, port 8787)
 npm run replay
 
-# Start web console (http://localhost:5173; set VITE_MOCK=1 in .env for offline mock UI)
+# Start web console (http://localhost:5173; Space: pause/resume, 1/2/3: speed, Shift+R: reset; set VITE_MOCK=1 for offline mock UI)
 npm run web
 ```
 

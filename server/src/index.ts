@@ -92,7 +92,7 @@ if (MODE === 'live') {
   startCbpPoller(bus, { log: (m) => console.log(`[cbp] ${m}`) });
   w.start();
 } else {
-  const file = fromRoot(process.env.RUN_FILE || 'runs/demo.jsonl');
+  const file = fromRoot(process.env.RUN_FILE || 'fixtures/mock-events.jsonl');
   const r = new Replay(bus, file, START_PAUSED);
   replay = r;
   simTime = () => r.simTime();
